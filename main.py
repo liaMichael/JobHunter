@@ -28,6 +28,7 @@ def run_scraper_task(target, job_types, field_keywords, db_collection):
             inner_title_selector=target.get("inner_title_selector"),
             pagination_selector=target.get("pagination_selector"),
             required_locations=target.get("required_locations"),
+            location_selector=target.get("location_selector"),
             wait_until_mode=target.get("wait_until", "domcontentloaded"),
             db_collection=db_collection,
             filter_clicks=target.get("filter_clicks")

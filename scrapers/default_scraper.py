@@ -1,380 +1,764 @@
-import os
-from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
-import sys
-import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
+import os
+import re
+import sys
+from typing import Any
 
-# Add the parent directory to the system path to allow importing from 'notifiers'
+from bs4 import BeautifulSoup
+from playwright.sync_api import Page, Playwright, sync_playwright
+
+# Add the project root to sys.path so notifiers can be imported directly.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from notifiers.telegram_api import send_job_alert
 
-# Terminal color codes for clean, colorized output
+DEFAULT_DEBUG_MODE: dict[str, bool] = {
+    "headless": True,
+    "clicks": False,
+    "jobs_html": False,
+    "pagination": False,
+}
+
+GENERIC_IGNORED_TITLES = {
+    "browse positions",
+    "apply now",
+    "learn more",
+    "view job",
+    "apply",
+}
+
+
 class Colors:
-    GREEN = '\033[92m'
-    YELLOW = '\033[93m'
-    RED = '\033[91m'
-    CYAN = '\033[96m'
-    MAGENTA = '\033[95m'
-    RESET = '\033[0m'
+    """ANSI color helpers for terminal output."""
 
-def scrape_company_jobs(company_name, jobs_url, job_container_class="", job_link_prefix="", link_contains="", job_types=None, field_keywords=None, popup_selector=None, pagination_selector=None, inner_title_selector=None, wait_until_mode="domcontentloaded", db_collection=None, filter_clicks=None, required_locations=None, debug_mode=None):
-    """
-    Scrapes a company's career page using Playwright to handle dynamic JavaScript loading.
-    """
-    if debug_mode is None:
-        debug_mode = {"headless": True, "clicks": False, "jobs_html": False}
+    GREEN = "\033[92m"
+    YELLOW = "\033[93m"
+    RED = "\033[91m"
+    CYAN = "\033[96m"
+    MAGENTA = "\033[95m"
+    RESET = "\033[0m"
 
-        
-    print(f"Starting scrape for {company_name}...")
-    
-    html_content = ""
-    try:
-        with sync_playwright() as p:
-            # Launch with arguments that hide automation flags and use the real Chrome browser
-            browser = p.chromium.launch(
-                channel="chrome", 
-                headless=debug_mode["headless"],
-                args=["--disable-blink-features=AutomationControlled"]
+
+@dataclass
+class CompanyTarget:
+    """Configuration for scraping a single company's career page."""
+
+    name: str
+    jobs_url: str
+    container_class: str = ""
+    link_prefix: str = ""
+    link_contains: str = ""
+    popup_selector: str | None = None
+    pagination_selector: str | None = None
+    title_selector: str | None = None
+    location_selector: str | None = None
+    wait_until: str = "domcontentloaded"
+    filter_clicks: list[dict[str, Any]] | None = None
+    required_locations: list[str] | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "CompanyTarget":
+        """Build a CompanyTarget instance from a targets.json entry."""
+        return cls(
+            name=data["company_name"],
+            jobs_url=data["jobs_url"],
+            container_class=data.get("job_container_class", ""),
+            link_prefix=data.get("job_link_prefix", ""),
+            link_contains=data.get("link_contains", ""),
+            popup_selector=data.get("popup_selector"),
+            pagination_selector=data.get("pagination_selector"),
+            title_selector=data.get("inner_title_selector"),
+            location_selector=data.get("location_selector"),
+            wait_until=data.get("wait_until", "domcontentloaded"),
+            filter_clicks=data.get("filter_clicks"),
+            required_locations=data.get("required_locations"),
+        )
+
+    def build_css_selector(self) -> str:
+        """Convert container classes into a CSS selector with escaped colons."""
+        raw_classes = (self.container_class or "").split()
+        if not raw_classes:
+            return ""
+        return "." + ".".join(raw_classes).replace(":", r"\:")
+
+
+@dataclass
+class JobListing:
+    """Normalized representation of a scraped job opening."""
+
+    company: str
+    title: str
+    url: str
+    location: str | None = None
+    job_id: str = ""
+
+    def __post_init__(self) -> None:
+        """Generate a deterministic MD5 ID if none was supplied."""
+        if not self.job_id:
+            self.job_id = build_job_id(
+                company=self.company,
+                title=self.title,
+                url=self.url,
+                location=self.location,
             )
-            
-            # Add viewport size to look like a real desktop user
-            context = browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                viewport={"width": 1920, "height": 1080}
-            )
-            page = context.new_page()
 
-            # Inject human-like browser fingerprints to bypass WAFs without external dependencies
-            page.add_init_script("""
-                Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
-                window.navigator.chrome = { runtime: {} };
-                Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
-                Object.defineProperty(navigator, 'languages', { get: () => ['he-IL', 'he', 'en-US', 'en'] });
-                
-                const originalQuery = window.navigator.permissions.query;
-                window.navigator.permissions.query = (parameters) => (
-                    parameters.name === 'notifications' ? 
-                        Promise.resolve({ state: Notification.permission }) : 
-                        originalQuery(parameters)
-                );
-            """)
-            
-            # Uses the dynamic wait mode (networkidle for SPAs, domcontentloaded for the rest)
-            page.goto(jobs_url, wait_until=wait_until_mode, timeout=60000)
 
-            # Handle popups/cookie banners if a selector is provided
-            if popup_selector:
-                try:
-                    page.wait_for_selector(popup_selector, timeout=5000)
-                    page.click(popup_selector)
-                    page.wait_for_timeout(2000)
-                except Exception:
-                    pass # Popup didn't appear, move on smoothly
+def normalize_debug_mode(debug_mode: dict[str, bool] | None) -> dict[str, bool]:
+    """Return a complete debug dictionary with safe defaults."""
+    merged = dict(DEFAULT_DEBUG_MODE)
+    if debug_mode:
+        merged.update(debug_mode)
+    return merged
 
-            # Generic Redirect: If the site redirected us away from the target URL, navigate back
-            if not page.url.startswith(jobs_url):
-                page.goto(jobs_url, wait_until=wait_until_mode, timeout=60000)
-                page.wait_for_timeout(3000)
-            
-            # --- DYNAMIC UI FILTER CLICKS (Driven entirely by targets.json) ---
-            if filter_clicks:
-                for step in filter_clicks:
-                    try:
-                        action = step.get("action")
-                        selector = step.get("selector")
-                        text = step.get("text")
-                        description = step.get("description", selector)
 
-                        if text:
-                            btn = page.locator(selector, has_text=text).first
-                        else:
-                            btn = page.locator(selector).first
-                        
-                        if action == "click":
-                            # Standard click with text matching
-                            btn.wait_for(state="visible", timeout=10000)
-                            btn.click()
-                            page.wait_for_timeout(1500)
-                            if debug_mode["clicks"]:
-                                print(f"{Colors.GREEN}DEBUG: Clicked filter '{description}.{Colors.RESET}")
-                            
-                        elif action == "js_click":
-                            # JS click for elements hidden under animations/dropdowns
-                            btn.wait_for(state="attached", timeout=5000)
-                            page.evaluate("(element) => element.click()", btn.element_handle())
-                            page.wait_for_timeout(2000)
-                            if debug_mode["clicks"]:
-                                print(f"{Colors.GREEN}DEBUG: Clicked filter '{description} with JavaScript.{Colors.RESET}")
-                            
-                        elif action == "click_all_suboptions":
-                            # Click all items in an active sub-menu (like cities)
-                            city_buttons = page.locator(selector).all()
-                            if city_buttons:
-                                for city_btn in city_buttons:
-                                    page.evaluate("(element) => element.click()", city_btn.element_handle())
-                                    if debug_mode["clicks"]:
-                                        print(f"{Colors.GREEN}DEBUG: Clicked suboption for filter '{description}.{Colors.RESET}")
-                                    page.wait_for_timeout(500)
-                                page.wait_for_timeout(3000) # Wait for React/Vue to render
-                                
-                    except Exception as e:
-                        print(f"Note: Filter step failed ({step.get('description', '')}): {e}")
+def build_job_id(
+    company: str,
+    title: str,
+    url: str,
+    location: str | None = None,
+) -> str:
+    """Compute a deterministic hash ID for deduplication and return tracking."""
+    loc_part = f"_{location.strip().lower()}" if location else ""
+    raw = f"{company}_{title}_{url}{loc_part}"
+    return hashlib.md5(raw.encode("utf-8")).hexdigest()
 
-            # Convert class name to a valid CSS selector and escape Tailwind colons (e.g., hover:text-blue -> hover\:text-blue)
-            raw_classes = (job_container_class or "").split()
-            css_selector = ("." + ".".join(raw_classes).replace(":", r"\:")) if raw_classes else ""
-            
-            if css_selector:
-                # Wait explicitly for the job elements to render on the screen
-                try:
-                    page.wait_for_selector(css_selector, timeout=20000)
-                    
-                    # Pagination Loop: Click 'Next' and accumulate HTML from all pages
-                    for page_num in range(1, 50): # Safety limit to prevent infinite loops
-                        page.wait_for_timeout(4000) # Give React time to render the jobs
-                        
-                        # Accumulate this page's HTML to our mega-document
-                        visible_job_locators = page.locator(css_selector).all()
-                        for loc in visible_job_locators:
-                            if loc.is_visible():
-                                html_content += loc.evaluate("element => element.outerHTML")
-                        
-                        # Use custom pagination selector from JSON if provided, otherwise fallback to generic defaults
-                        if pagination_selector:
-                            next_btn = page.locator(pagination_selector).first
-                        else:
-                            next_btn = page.locator('button[aria-label*="Next" i], a[aria-label*="Next" i], button[aria-label*="הבא"], a[aria-label*="הבא"]').first
-                        
-                        if next_btn.is_visible():
-                            # React sometimes uses 'aria-disabled'
-                            is_aria_disabled = next_btn.get_attribute("aria-disabled") == "true"
-                            
-                            # Safely check native disabled state (will fail on <a> tags, so we use try/except)
-                            is_native_disabled = False
-                            try:
-                                is_native_disabled = next_btn.is_disabled()
-                            except Exception:
-                                pass 
 
-                            if not is_aria_disabled and not is_native_disabled:
-                                # Force the click using JavaScript to bypass loaders and overlays
-                                next_btn.evaluate("node => node.click()")
-                            else:
-                                break
-                        else:
-                            break
-                            
-                except Exception:
-                    # Fallback: If wait_for_selector timed out, check if the elements are actually present in the DOM anyway
-                    fallback_locators = page.locator(css_selector).all()
-                    for loc in fallback_locators:
-                        try:
-                            if loc.is_visible():
-                                html_content += loc.evaluate("element => element.outerHTML")
-                        except Exception:
-                            pass
-                    else:
-                        # Truly failed to find anything
-                        print(f"\033[91mTimeout waiting for job elements for {company_name}.\033[0m")
-            else:
-                # When job_container_class is empty, capture the full rendered page HTML directly
-                page.wait_for_timeout(4000)
-                html_content = page.content()
-            
-            # Fallback if no HTML was accumulated (or for non-paginated single-page sites)
-            if not html_content:
-                html_content = page.content()
-                
-            browser.close()
-    except Exception as e:
-        # Print general Playwright error in red
-        print(f"\033[91mError fetching URL for {company_name} with Playwright: {e}\033[0m")
+def create_browser_page(playwright: Playwright, headless: bool) -> tuple[Any, Page]:
+    """Launch Chromium/Chrome with anti-automation settings and return browser and page."""
+    browser = playwright.chromium.launch(
+        channel="chrome",
+        headless=headless,
+        args=["--disable-blink-features=AutomationControlled"],
+    )
+    context = browser.new_context(
+        user_agent=(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        ),
+        viewport={"width": 1920, "height": 1080},
+    )
+    page = context.new_page()
+    page.add_init_script(
+        """
+        Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
+        window.navigator.chrome = { runtime: {} };
+        Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
+        Object.defineProperty(navigator, 'languages', { get: () => ['he-IL', 'he', 'en-US', 'en'] });
+
+        const originalQuery = window.navigator.permissions.query;
+        window.navigator.permissions.query = (parameters) => (
+            parameters.name === 'notifications' ?
+                Promise.resolve({ state: Notification.permission }) :
+                originalQuery(parameters)
+        );
+        """
+    )
+    return browser, page
+
+
+def dismiss_popup_if_present(page: Page, popup_selector: str | None) -> None:
+    """Click a cookie or modal dismissal button if it appears within timeout."""
+    if not popup_selector:
         return
+    try:
+        page.wait_for_selector(popup_selector, timeout=5000)
+        page.click(popup_selector)
+        page.wait_for_timeout(2000)
+    except Exception:
+        pass
+
+
+def apply_page_filters(
+    page: Page,
+    filter_clicks: list[dict[str, Any]] | None,
+    debug_mode: dict[str, bool],
+) -> None:
+    """Execute dynamic UI filter interactions configured in targets.json."""
+    if not filter_clicks:
+        return
+
+    for step in filter_clicks:
+        try:
+            action = step.get("action")
+            selector = step.get("selector")
+            text = step.get("text")
+            description = step.get("description", selector)
+
+            btn = page.locator(selector, has_text=text).first if text else page.locator(selector).first
+
+            if action == "click":
+                btn.wait_for(state="visible", timeout=10000)
+                btn.click()
+                page.wait_for_timeout(1500)
+                if debug_mode["clicks"]:
+                    print(f"{Colors.GREEN}DEBUG: Clicked filter '{description}'.{Colors.RESET}")
+
+            elif action == "js_click":
+                btn.wait_for(state="attached", timeout=5000)
+                page.evaluate("(element) => element.click()", btn.element_handle())
+                page.wait_for_timeout(2000)
+                if debug_mode["clicks"]:
+                    print(f"{Colors.GREEN}DEBUG: Clicked filter '{description}' with JavaScript.{Colors.RESET}")
+
+            elif action == "click_all_suboptions":
+                city_buttons = page.locator(selector).all()
+                if city_buttons:
+                    for city_btn in city_buttons:
+                        page.evaluate("(element) => element.click()", city_btn.element_handle())
+                        if debug_mode["clicks"]:
+                            print(f"{Colors.GREEN}DEBUG: Clicked suboption for filter '{description}'.{Colors.RESET}")
+                        page.wait_for_timeout(500)
+                    page.wait_for_timeout(3000)
+
+        except Exception as exc:
+            print(f"Note: Filter step failed ({step.get('description', '')}): {exc}")
+
+
+def wait_for_locations_loaded(
+    page: Page,
+    location_selector: str | None,
+    timeout_ms: int = 10000,
+) -> None:
+    """Wait until matched location elements finish rendering and no longer show loading."""
+    if not location_selector:
+        return
+
+    try:
+        # Wait until matching elements appear and no longer display a loading placeholder
+        page.wait_for_function(
+            """
+            (selector) => {
+                const els = Array.from(document.querySelectorAll(selector));
+                if (els.length === 0) return false;
+                return els.every((el) => {
+                    const txt = (el.textContent || '').trim();
+                    return txt.length > 0 && !/\\bloading\\b/i.test(txt);
+                });
+            }
+            """,
+            arg=location_selector,
+            timeout=timeout_ms,
+        )
+    except Exception:
+        # Proceed even if timeout expires so scraping does not stall
+        pass
+
+
+def collect_pages_html(
+    page: Page,
+    target: CompanyTarget,
+    css_selector: str,
+    debug_mode: dict[str, bool],
+) -> str:
+    """Collect job card HTML across paginated or single-page career listings."""
+    html_content = ""
+
+    if not css_selector:
+        page.wait_for_timeout(4000)
+        return page.content()
+
+    try:
+        page.wait_for_selector(css_selector, timeout=20000)
+        wait_for_locations_loaded(page, target.location_selector)
+
+        for _ in range(1, 50):
+            page.wait_for_timeout(4000)
+
+            visible_job_locators = page.locator(css_selector).all()
+            for loc in visible_job_locators:
+                if loc.is_visible():
+                    html_content += loc.evaluate("element => element.outerHTML")
+
+            if target.pagination_selector:
+                next_btn = page.locator(target.pagination_selector).first
+            else:
+                next_btn = page.locator(
+                    'button[aria-label*="Next" i], a[aria-label*="Next" i], '
+                    'button[aria-label*="הבא"], a[aria-label*="הבא"]'
+                ).first
+
+            if next_btn.is_visible():
+                is_aria_disabled = next_btn.get_attribute("aria-disabled") == "true"
+                is_native_disabled = False
+                try:
+                    is_native_disabled = next_btn.is_disabled()
+                except Exception:
+                    pass
+
+                if not is_aria_disabled and not is_native_disabled:
+                    next_btn.evaluate("node => node.click()")
+                else:
+                    break
+            else:
+                break
+
+    except Exception:
+        fallback_locators = page.locator(css_selector).all()
+        found_any_fallback = False
+        for loc in fallback_locators:
+            try:
+                if loc.is_visible():
+                    html_content += loc.evaluate("element => element.outerHTML")
+                    found_any_fallback = True
+            except Exception:
+                pass
+
+        if not found_any_fallback and debug_mode["pagination"]:
+            print(f"{Colors.RED}Timeout waiting for job elements for {target.name}.{Colors.RESET}")
 
     if not html_content:
-        return
+        html_content = page.content()
 
-    # Parse the fully rendered HTML
-    soup = BeautifulSoup(html_content, 'html.parser')
-    
-    # Find standard links, nested links, or container div itself
+    return html_content
+
+
+def fetch_career_page_html(target: CompanyTarget, debug_mode: dict[str, bool]) -> str:
+    """Open the target page in Playwright and return accumulated job HTML."""
+    css_selector = target.build_css_selector()
+    try:
+        with sync_playwright() as playwright:
+            browser, page = create_browser_page(playwright, headless=debug_mode["headless"])
+            page.goto(target.jobs_url, wait_until=target.wait_until, timeout=60000)
+
+            dismiss_popup_if_present(page, target.popup_selector)
+
+            if not page.url.startswith(target.jobs_url):
+                page.goto(target.jobs_url, wait_until=target.wait_until, timeout=60000)
+                page.wait_for_timeout(3000)
+
+            apply_page_filters(page, target.filter_clicks, debug_mode)
+            html_content = collect_pages_html(page, target, css_selector, debug_mode)
+            browser.close()
+            return html_content
+    except Exception as exc:
+        print(f"{Colors.RED}Error fetching URL for {target.name} with Playwright: {exc}{Colors.RESET}")
+        return ""
+
+
+def extract_job_title(job_el: Any, title_selector: str | None) -> str:
+    """Extract and clean a job title from a DOM element, or return an empty string."""
+    if title_selector:
+        title_element = job_el.select_one(title_selector)
+        title = title_element.get_text(strip=True) if title_element else ""
+    else:
+        title_element = (
+            job_el.find(class_="il-title")
+            or job_el.find("h3")
+            or job_el.find("h2")
+        )
+        title = title_element.get_text(strip=True) if title_element else ""
+
+    if not title or title.lower() in GENERIC_IGNORED_TITLES:
+        return ""
+
+    if title.startswith("Learn more about "):
+        title = title.replace("Learn more about ", "", 1)
+
+    return title.strip()
+
+
+def extract_raw_href(job_el: Any, link_contains: str) -> str | None:
+    """Extract a raw href or fallback identifier attribute from a job element."""
+    if job_el.name == "a" and job_el.has_attr("href"):
+        return job_el["href"]
+
+    specific_a = job_el.find("a", attrs={"jsname": "hSRGPd"})
+    if specific_a and specific_a.has_attr("href"):
+        return specific_a["href"]
+
+    if job_el.has_attr("data-attr"):
+        return f"/{job_el['data-attr']}"
+    if job_el.has_attr("data-job-id"):
+        return f"/{job_el['data-job-id']}"
+
+    if job_el.parent and job_el.parent.name == "a" and job_el.parent.has_attr("href"):
+        return job_el.parent["href"]
+
+    fallback_href: str | None = None
+    for a_tag in job_el.find_all("a", href=True):
+        link = a_tag["href"]
+        if not link.startswith("#") and "javascript" not in link.lower() and "mailto" not in link.lower():
+            if link_contains and link_contains in link:
+                return link
+            if not fallback_href:
+                fallback_href = link
+
+    return fallback_href
+
+
+def resolve_job_url(
+    raw_href: str | None,
+    card_full_text: str,
+    target: CompanyTarget,
+) -> tuple[str, bool]:
+    """Resolve the job URL and return (url, has_unique_link).
+
+    If no unique link is present, appends #req=<ID> when a Requisition ID is
+    found in the card text, or falls back to the general jobs_url.
+    """
+    if raw_href and not raw_href.strip().startswith("#"):
+        if target.link_contains and target.link_contains not in raw_href:
+            return "", False
+
+        if raw_href.startswith("http"):
+            return raw_href, True
+
+        prefix = target.link_prefix.rstrip("/")
+        if raw_href.startswith("?"):
+            return f"{prefix}{raw_href}", True
+        return f"{prefix}/{raw_href.lstrip('/')}", True
+
+    req_match = re.search(
+        r"requisition\s*id\s*:\s*([a-z0-9_-]+?)(?=\s*(?:work\s*locations|schedule|job\s*posting|$))",
+        card_full_text,
+        re.IGNORECASE,
+    )
+    if req_match:
+        return f"{target.jobs_url}#req={req_match.group(1).upper()}", False
+
+    return target.jobs_url, False
+
+
+def extract_job_location(
+    job_el: Any,
+    card_full_text: str,
+    location_selector: str | None = None,
+) -> str | None:
+    """Extract job location directly from the card element if present, else None."""
+    invalid_values = {"location", "locations", "מיקום", "מיקומים"}
+    separator_tokens = {"·", "⋅", "•", "|", "-", "–", "—", ",", ";"}
+
+    def _clean_text(raw: str) -> str:
+        # Normalize whitespace and strip leading location labels or separators
+        cleaned = " ".join(raw.split())
+        cleaned = re.sub(r"^(?:locations?|מיקומים?)\s*[:\-]?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = cleaned.lstrip("·⋅•|;-–—").strip(" :-")
+        if cleaned in separator_tokens:
+            return ""
+        # Deduplicate repeated comma-separated parts while preserving order
+        parts = [p.strip() for p in cleaned.split(",")]
+        dedup_parts: list[str] = []
+        seen_parts: set[str] = set()
+        for part in parts:
+            key = part.lower()
+            if part and part not in separator_tokens and key not in seen_parts:
+                seen_parts.add(key)
+                dedup_parts.append(part)
+        return ", ".join(dedup_parts)
+
+    def _join_locations(items: list[str]) -> str | None:
+        # Deduplicate multiple matched elements and drop standalone separators
+        cleaned_items: list[str] = []
+        seen_items: set[str] = set()
+        for item in items:
+            key = item.lower()
+            if item and item not in separator_tokens and key not in seen_items:
+                seen_items.add(key)
+                cleaned_items.append(item)
+        return " | ".join(cleaned_items) if cleaned_items else None
+
+    # Custom per-company selector configured in targets.json
+    if location_selector:
+        matched_locs: list[str] = []
+        for loc_el in job_el.select(location_selector):
+            text = _clean_text(loc_el.get_text(" ", strip=True))
+            if not text or len(text) > 100 or text.lower() in invalid_values:
+                continue
+            if re.match(r"^(?:posted|פורסם)\b", text, re.IGNORECASE):
+                continue
+            if re.fullmatch(r"[A-Z]{1,4}\d{5,}", text):
+                continue
+            matched_locs.append(text)
+        joined = _join_locations(matched_locs)
+        if joined:
+            return joined
+
+    # Prefer <dd> inside Workday-style location containers when present
+    for loc_container in job_el.select("[data-automation-id*='location' i]"):
+        dd_el = loc_container.select_one("dd")
+        target_el = dd_el if dd_el else loc_container
+        text = _clean_text(target_el.get_text(" ", strip=True))
+        if text and len(text) <= 80 and text.lower() not in invalid_values:
+            return text
+
+    # Check common location attributes, classes, and card metadata containers
+    selectors = [
+        "[data-testid*='location' i]",
+        "[x-text*='location' i]",
+        "posting-locations",
+        "[class*='location' i]",
+        "[class*='metadata' i]",
+    ]
+    for selector in selectors:
+        for loc_el in job_el.select(selector):
+            text = _clean_text(loc_el.get_text(" ", strip=True))
+            if not text or len(text) > 80 or text.lower() in invalid_values:
+                continue
+            if re.match(r"^(?:posted|פורסם)\b", text, re.IGNORECASE):
+                continue
+            return text
+
+    # Fallback to an explicit "Location:" or "מיקום:" label in card text
+    labeled_match = re.search(
+        r"(?:location|מיקום)\s*[:\-]\s*(.+?)(?=\s+(?:posted|date|requisition|job\s*id|category|department|apply|פורסם|תאריך)\b|[|•]|$)",
+        card_full_text,
+        re.IGNORECASE,
+    )
+    if labeled_match:
+        cleaned = _clean_text(labeled_match.group(1))
+        if cleaned and 2 <= len(cleaned) <= 80:
+            return cleaned
+
+    return None
+
+
+def matches_job_filters(
+    title: str,
+    card_full_text: str,
+    job_types: list[str] | None,
+    field_keywords: list[str] | None,
+    required_locations: list[str] | None,
+) -> bool:
+    """Return True if a job satisfies job type, field keyword, and location filters."""
+    title_lower = title.lower()
+
+    if job_types:
+        has_job_type = False
+        for kw in job_types:
+            kw_escaped = re.escape(kw.lower())
+            pattern = (
+                r"(?<![a-z])"
+                + kw_escaped
+                + r"(?:[\s/-]*(?:s|ship|ships|ים|ות|ית))?(?![a-zא-ת])"
+            )
+            if re.search(pattern, title_lower):
+                has_job_type = True
+                break
+        if not has_job_type:
+            return False
+
+    if field_keywords:
+        if not any(kw.lower() in title_lower for kw in field_keywords):
+            return False
+
+    if required_locations:
+        if not any(loc.lower() in card_full_text for loc in required_locations):
+            return False
+
+    return True
+
+
+def parse_jobs_from_html(
+    html_content: str,
+    target: CompanyTarget,
+    job_types: list[str] | None,
+    field_keywords: list[str] | None,
+    debug_mode: dict[str, bool],
+) -> list[JobListing]:
+    """Parse raw HTML into filtered JobListing objects deduplicated per run."""
+    soup = BeautifulSoup(html_content, "html.parser")
+    css_selector = target.build_css_selector()
+
     if css_selector:
         job_elements = soup.select(f"a{css_selector}, {css_selector} a, {css_selector}")
     else:
-        link_selector = f'a[href*="{link_contains}"]' if link_contains else "a[href]"
+        link_selector = f'a[href*="{target.link_contains}"]' if target.link_contains else "a[href]"
         job_elements = [a.find_parent("tr") or a for a in soup.select(link_selector)]
 
     if debug_mode["jobs_html"]:
-        print(f"{Colors.GREEN}DEBUG: selector={css_selector}, html_len={len(html_content)}, job_elements={len(job_elements)}{Colors.RESET}")
+        print(
+            f"{Colors.GREEN}DEBUG: selector={css_selector}, html_len={len(html_content)}, "
+            f"job_elements={len(job_elements)}{Colors.RESET}"
+        )
         if job_elements:
             print(f"{Colors.GREEN}DEBUG: First element: {job_elements[0]}{Colors.RESET}")
-    
-    new_jobs_found = False
-    seen_in_run = set()  # Prevent duplicate processing in a single run
 
-    for job in job_elements:
-        href = None
+    listings: list[JobListing] = []
+    seen_in_run: set[str] = set()
 
-        # If the matched job element ITSELF is an anchor tag (e.g., Earnix)
-        if job.name == 'a' and job.has_attr('href'):
-            href = job['href']
-
-        # Specialized extraction for Google and structured sites using explicit attributes (e.g., jsname="hSRGPd")
-        specific_a = job.find('a', attrs={'jsname': 'hSRGPd'})
-        if not href and specific_a and specific_a.has_attr('href'):
-            href = specific_a['href']
-
-        # Fallback for SPA / Custom systems without <a> tags
-        if not href:
-            if job.has_attr('data-attr'): # Ness legacy
-                href = f"/{job['data-attr']}"
-            elif job.has_attr('data-job-id'): # NGsoft
-                href = f"/{job['data-job-id']}"
-
-        # Check if the element itself or its direct parent is an anchor tag
-        if not href:
-            if job.name == 'a' and job.has_attr('href'):
-                href = job['href']
-            elif job.parent and job.parent.name == 'a' and job.parent.has_attr('href'):
-                href = job.parent['href']
-
-        # Search for any valid <a> tag inside the job container
-        if not href:
-            for a_tag in job.find_all('a', href=True):
-                link = a_tag['href']
-                if not link.startswith('#') and "javascript" not in link.lower() and "mailto" not in link.lower():
-                    if link_contains and link_contains in link:
-                        href = link
-                        break
-                    elif not href:
-                        href = link
-
-        # Specific fallback for React/Eightfold containers where the link is embedded inside the title component
-        if not href:
-            inner_a = job.find('a', href=True)
-            if inner_a:
-                href = inner_a['href']
-
-        # Smart title extraction utilizing the new inner_title_selector
-        if inner_title_selector:
-            title_element = job.select_one(inner_title_selector)
-            title = title_element.get_text(strip=True) if title_element else ""
-        else:
-            title_element = job.find(class_='il-title') or job.find('h3') or job.find('h2')
-            title = title_element.get_text(strip=True) if title_element else ""
-
-        # Generic guard: If the title is empty or matches known generic UI buttons, ignore this element
-        ignore_titles = ["browse positions", "apply now", "learn more", "view job", "apply"]
-        if not title or title.lower() in ignore_titles:
-            continue
-        
-        # Clean up prefixes if they exist
-        if title.startswith("Learn more about "):
-            title = title.replace("Learn more about ", "")
-        
-        # If there's no title at all, skip
+    for job_el in job_elements:
+        title = extract_job_title(job_el, target.title_selector)
         if not title:
             continue
 
-        title_lower = title.lower()
-
-        # --- SMART FILTERING LOGIC ---
-        
-        # Condition 1: Check job type using smart regex (if provided)
-        has_job_type = False
-        if job_types:
-            for kw in job_types:
-                kw_escaped = re.escape(kw.lower())
-                # Prevent English words from starting mid-word, ignore Hebrew prefixes
-                # Optional spaces/dashes/slashes followed by valid plural/female suffixes
-                # Negative lookahead blocks trailing letters (e.g. "internal")
-                pattern = r'(?<![a-z])' + kw_escaped + r'(?:[\s/-]*(?:s|ship|ships|ים|ות|ית))?(?![a-zא-ת])'
-                
-                if re.search(pattern, title_lower):
-                    has_job_type = True
-                    break
-        else:
-            has_job_type = True # Pass if list is empty
-
-        # Condition 2: Check field keywords using simple substring matching (if provided)
-        has_field = False
-        if field_keywords:
-            if any(kw.lower() in title_lower for kw in field_keywords):
-                has_field = True
-        else:
-            has_field = True # Pass if list is empty
-
-        # Skip the job if it doesn't meet BOTH conditions
-        if job_types and field_keywords:
-            if not (has_job_type and has_field):
-                continue
-        elif job_types and not field_keywords:
-            if not has_job_type:
-                continue
-        elif field_keywords and not job_types:
-            if not has_field:
-                continue
-        
-        # --- END SMART FILTERING ---
-
-        # Extract full card text to check for location validity
-        card_full_text = job.get_text().lower()
-        
-        # Generic check driven by targets.json (no hardcoded company names)
-        if required_locations:
-            if not any(loc.lower() in card_full_text for loc in required_locations):
-                if debug_mode["pagination"]:
-                    print(f"{Colors.GREEN}DEBUG: Skipped location: {title} | {card_full_text[:180]}{Colors.RESET}")
-                continue
-
-        # Process the final link based on whether href was found or missing
-        if href and not href.strip().startswith('#'):
-            if link_contains and link_contains not in href:
-                continue
-            
-            if not href.startswith('http'):
-                if href.startswith('?'):
-                    full_link = job_link_prefix.rstrip('/') + href
-                else:
-                    full_link = job_link_prefix.rstrip('/') + '/' + href.lstrip('/')
-            else:
-                full_link = href
-        else:
-            # Fallback if no href was found (or href is just '#'): attach requisition ID when available
-            req_match = re.search(r'requisition\s*id\s*:\s*([a-z0-9_-]+?)(?=\s*(?:work\s*locations|schedule|job\s*posting|$))', card_full_text, re.IGNORECASE)
-            if req_match:
-                full_link = f"{jobs_url}#req={req_match.group(1).upper()}"
-            else:
-                full_link = jobs_url
-
-        # Create a unique identifier to prevent duplicate alerts
-        job_id_string = f"{company_name}_{title}_{full_link}"
-        job_id = hashlib.md5(job_id_string.encode()).hexdigest()
-        
-        # DEDUPLICATION FIX: Skip if already processed in this exact run
-        if job_id in seen_in_run:
+        card_full_text = job_el.get_text(" ", strip=True).lower()
+        if not matches_job_filters(
+            title=title,
+            card_full_text=card_full_text,
+            job_types=job_types,
+            field_keywords=field_keywords,
+            required_locations=target.required_locations,
+        ):
+            if target.required_locations and debug_mode["pagination"]:
+                print(f"{Colors.GREEN}DEBUG: Skipped location: {title} | {card_full_text[:180]}{Colors.RESET}")
             continue
-        seen_in_run.add(job_id)
 
-        # Check if the job already exists in the database
-        is_seen = False
+        raw_href = extract_raw_href(job_el, target.link_contains)
+        full_url, has_unique_link = resolve_job_url(raw_href, card_full_text, target)
+        if raw_href and not raw_href.strip().startswith("#") and not has_unique_link:
+            continue
+
+        location = extract_job_location(job_el, card_full_text, target.location_selector)
+        job = JobListing(
+            company=target.name,
+            title=title,
+            url=full_url,
+            location=location,
+        )
+
+        if job.job_id in seen_in_run:
+            continue
+        seen_in_run.add(job.job_id)
+        listings.append(job)
+
+    return listings
+
+
+def record_seen_job(
+    db_collection: Any,
+    job: JobListing,
+    reappear_after_missed_runs: int = 2,
+) -> bool:
+    """Update job status in MongoDB and return True if an alert should be sent."""
+    now = datetime.now(timezone.utc)
+    existing = db_collection.find_one({"_id": job.job_id})
+
+    if existing is None:
+        db_collection.insert_one(
+            {
+                "_id": job.job_id,
+                "company": job.company,
+                "title": job.title,
+                "url": job.url,
+                "location": job.location,
+                "is_active": True,
+                "missed_runs": 0,
+                "first_seen": now,
+                "last_seen": now,
+            }
+        )
+        return True
+
+    was_inactive = (
+        existing.get("is_active") is False
+        and existing.get("missed_runs", 0) >= reappear_after_missed_runs
+    )
+
+    db_collection.update_one(
+        {"_id": job.job_id},
+        {
+            "$set": {
+                "company": job.company,
+                "title": job.title,
+                "url": job.url,
+                "location": job.location,
+                "is_active": True,
+                "missed_runs": 0,
+                "last_seen": now,
+            },
+            "$setOnInsert": {"first_seen": now},
+        },
+        upsert=True,
+    )
+    return was_inactive
+
+
+def mark_unseen_company_jobs(
+    db_collection: Any,
+    company_name: str,
+    active_job_ids: set[str],
+    inactive_threshold: int = 2,
+) -> None:
+    """Increment missed_runs for company jobs absent from a successful run."""
+    absent_filter = {
+        "company": company_name,
+        "_id": {"$nin": list(active_job_ids)},
+    }
+    db_collection.update_many(absent_filter, {"$inc": {"missed_runs": 1}})
+    db_collection.update_many(
+        {
+            "company": company_name,
+            "_id": {"$nin": list(active_job_ids)},
+            "missed_runs": {"$gte": inactive_threshold},
+        },
+        {"$set": {"is_active": False}},
+    )
+
+
+def scrape_company_jobs(
+    company_name: str,
+    jobs_url: str,
+    job_container_class: str = "",
+    job_link_prefix: str = "",
+    link_contains: str = "",
+    job_types: list[str] | None = None,
+    field_keywords: list[str] | None = None,
+    popup_selector: str | None = None,
+    pagination_selector: str | None = None,
+    inner_title_selector: str | None = None,
+    location_selector: str | None = None,
+    wait_until_mode: str = "domcontentloaded",
+    db_collection: Any = None,
+    filter_clicks: list[dict[str, Any]] | None = None,
+    required_locations: list[str] | None = None,
+    debug_mode: dict[str, bool] | None = None,
+) -> bool:
+    """Scrape a company's career page, send alerts, and update MongoDB state.
+
+    Returns True when the scrape completed cleanly, or False on fetch failure.
+    """
+    debug_ops = normalize_debug_mode(debug_mode)
+    target = CompanyTarget(
+        name=company_name,
+        jobs_url=jobs_url,
+        container_class=job_container_class,
+        link_prefix=job_link_prefix,
+        link_contains=link_contains,
+        popup_selector=popup_selector,
+        pagination_selector=pagination_selector,
+        title_selector=inner_title_selector,
+        location_selector=location_selector,
+        wait_until=wait_until_mode,
+        filter_clicks=filter_clicks,
+        required_locations=required_locations,
+    )
+
+    print(f"Starting scrape for {target.name}...")
+    html_content = fetch_career_page_html(target, debug_ops)
+    if not html_content:
+        return False
+
+    jobs = parse_jobs_from_html(
+        html_content=html_content,
+        target=target,
+        job_types=job_types,
+        field_keywords=field_keywords,
+        debug_mode=debug_ops,
+    )
+
+    new_jobs_found = False
+    active_job_ids: set[str] = set()
+
+    for job in jobs:
+        active_job_ids.add(job.job_id)
+
         if db_collection is not None:
-            is_seen = db_collection.find_one({"_id": job_id}) is not None
+            should_alert = record_seen_job(db_collection, job)
+        else:
+            should_alert = True
 
-        if not is_seen:
-            print(f"New job found: {title}")
-            send_job_alert(title, full_link, company_name)
-            
-            if db_collection is not None:
-                db_collection.insert_one({
-                    "_id": job_id,
-                    "company": company_name,
-                    "title": title
-                })
+        if should_alert:
+            print(f"New job found: {job.title}")
+            send_job_alert(job.title, job.url, job.company, job.location)
             new_jobs_found = True
-        
-    if new_jobs_found and db_collection:
-        print(f"Finished scrape for {company_name}: New jobs were added to the database.")
+
+    if db_collection is not None:
+        mark_unseen_company_jobs(db_collection, target.name, active_job_ids)
+
+    if new_jobs_found and db_collection is not None:
+        print(f"Finished scrape for {target.name}: New jobs were added to the database.")
     else:
-        print(f"Finished scrape for {company_name}: No new jobs found.")
+        print(f"Finished scrape for {target.name}: No new jobs found.")
+
+    return True

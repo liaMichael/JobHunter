@@ -6,24 +6,26 @@
         "inner_title_selector": "h3",
         "job_link_prefix": "https://www.google.com/about/careers/applications/",
         "link_contains": "jobs/results/",
+        "location_selector": "span.r0wTof",
         "wait_until": "networkidle"
     },
     {
         "company_name": "Amazon",
-        "jobs_url": "https://amazon.jobs/content/en/locations/israel/tel-aviv",
-        "job_container_class": "job-card-module_root__QYXVA",
-        "job_link_prefix": "https://amazon.jobs",
+        "jobs_url": "https://atoz.amazon/en-us/jobs/search?filters=%5B%7B%22filterName%22%3A%22country%22%2C%22filterValues%22%3A%5B%22ISR%22%5D%7D%5D",
+        "job_container_class": "e1egzu6o0",
+        "job_link_prefix": "https://atoz.amazon",
         "link_contains": "/jobs/",
-        "inner_title_selector": "a.header-module_title__9-W3R",
+        "inner_title_selector": "a[data-test-component='StencilLink']",
         "wait_until": "domcontentloaded"
     },
     {
         "company_name": "Amazon Annapurna Labs",
-        "jobs_url": "https://amazon.jobs/content/en/teams/annapurna-labs?country%5B%5D=IL#search",
-        "job_container_class": "job-card-module_root__QYXVA",
-        "job_link_prefix": "https://amazon.jobs/en",
+        "jobs_url": "https://atoz.amazon/en-us/jobs/teams/amazon-web-services/annapurna-labs?adobe_mc=MCMID%3D70433550235172094760410764353986884679%7CMCORGID%3DCCBC879D5572070E7F000101%2540AdobeOrg%7CTS%3D1796637521#jobs-search",
+        "job_container_class": "e1egzu6o0",
+        "job_link_prefix": "https://atoz.amazon",
         "link_contains": "/jobs/",
-        "inner_title_selector": "a.header-module_title__9-W3R",
+        "inner_title_selector": "a[data-test-component='StencilLink']",
+        "required_locations": ["israel"],
         "wait_until": "domcontentloaded"
     },
     {
@@ -48,6 +50,7 @@
         "inner_title_selector": ".title-1aNJK",
         "job_link_prefix": "https://apply.careers.microsoft.com",
         "link_contains": "/careers/job/",
+        "location_selector": ".fieldValue-3kEar",
         "wait_until": "domcontentloaded"
     },
     {
@@ -57,6 +60,7 @@
         "inner_title_selector": ".title-1aNJK",
         "job_link_prefix": "https://jobs.nvidia.com",
         "link_contains": "/careers/job/",
+        "location_selector": ".fieldValue-3kEar",
         "wait_until": "domcontentloaded"
     },
     {
@@ -73,7 +77,8 @@
         "jobs_url": "https://jobs.iai.co.il/jobs/",
         "job_container_class": "vue-job job-card",
         "job_link_prefix": "https://jobs.iai.co.il",
-        "link_contains": "/job/"
+        "link_contains": "/job/",
+        "location_selector": "ul.job-details li:first-child span"
     },
     {
         "company_name": "Elbit Systems",
@@ -172,16 +177,18 @@
     {
         "company_name": "MKS",
         "jobs_url": "https://mksinst.wd1.myworkdayjobs.com/he-IL/MKSCareersEMEA?locationCountry=084562884af243748dad7c84c304d89a",
-        "job_container_class": "css-19uc56f",
+        "job_container_class": "css-1q2dra3",
         "job_link_prefix": "https://mksinst.wd1.myworkdayjobs.com",
-        "link_contains": ""
+        "link_contains": "",
+        "inner_title_selector": "a[data-automation-id='jobTitle']"
     },
     {
         "company_name": "Altera",
         "jobs_url": "https://altera.wd1.myworkdayjobs.com/en-US/Altera?source=LinkedIn&locations=7a5690ab19831000af4c64f9efec0000&locations=7a5690ab19831000af4c40dc3eba0000",
-        "job_container_class": "css-19uc56f",
+        "job_container_class": "css-1q2dra3",
         "job_link_prefix": "https://altera.wd1.myworkdayjobs.com",
-        "link_contains": ""
+        "link_contains": "/job/",
+        "inner_title_selector": "a[data-automation-id='jobTitle']"
     },
     {
         "company_name": "OriginAI",
@@ -216,7 +223,8 @@
         "job_container_class": "css-5b9yip",
         "job_link_prefix": "https://careers.checkpoint.com",
         "link_contains": "/jobs/",
-        "inner_title_selector": "a.css-ryfkhy"
+        "inner_title_selector": "a.css-ryfkhy",
+        "location_selector": ".css-1m3zpjl .css-dshx4t:first-child p"
     },
     {
         "company_name": "Mobileye",
@@ -225,23 +233,24 @@
         "job_link_prefix": "https://careers.mobileye.com",
         "link_contains": "/jobs/",
         "inner_title_selector": "p.jobTitle",
+        "location_selector": ".tagsWrapper .tagItem:first-child p",
         "filter_clicks": [
             {
-            "action": "click",
-            "selector": "button.toggleBtn",
-            "text": "Location",
-            "description": "Open Location dropdown"
+                "action": "click",
+                "selector": "button.toggleBtn",
+                "text": "Location",
+                "description": "Open Location dropdown"
             },
             {
-            "action": "js_click",
-            "selector": "button.optionBtn",
-            "text": "Israel",
-            "description": "Click Israel filter option"
+                "action": "js_click",
+                "selector": "button.optionBtn",
+                "text": "Israel",
+                "description": "Click Israel filter option"
             },
             {
-            "action": "click_all_suboptions",
-            "selector": ".subOptionsWrapper.active button.subOptionItem",
-            "description": "Click all Israeli city sub-options"
+                "action": "click_all_suboptions",
+                "selector": ".subOptionsWrapper.active button.subOptionItem",
+                "description": "Click all Israeli city sub-options"
             }
         ]
     },
@@ -269,6 +278,7 @@
         "job_link_prefix": "https://jobs.amdocs.com",
         "link_contains": "/careers/job/",
         "inner_title_selector": "div[class*='title-']",
+        "location_selector": ".fieldsContainer-3Jtts .fieldValue-3kEar",
         "wait_until": "networkidle"
     },
     {
@@ -278,6 +288,7 @@
         "job_link_prefix": "https://careers.appliedmaterials.com",
         "link_contains": "/careers/job/",
         "inner_title_selector": "div[class*='title-']",
+        "location_selector": ".fieldsContainer-3Jtts:has(svg) .fieldValue-3kEar",
         "wait_until": "networkidle"
     },
     {
@@ -319,6 +330,7 @@
         "job_link_prefix": "",
         "link_contains": "/job/",
         "inner_title_selector": ".job-tile__title",
+        "location_selector": "posting-locations",
         "wait_until": "networkidle"
     },
     {
@@ -328,6 +340,7 @@
         "job_link_prefix": "",
         "link_contains": "/job/",
         "inner_title_selector": ".job-tile__title",
+        "location_selector": "posting-locations",
         "wait_until": "networkidle"
     },
     {
@@ -369,7 +382,8 @@
         "job_container_class": "comp-mopq6bcy8",
         "job_link_prefix": "",
         "link_contains": "/position/oracle-",
-        "inner_title_selector": ".font_3"
+        "inner_title_selector": ".font_3",
+        "location_selector": "[id^='comp-mopq6bdg5'] p"
     },
     {
         "company_name": "Meta",
@@ -377,6 +391,7 @@
         "job_container_class": "x1i10hfl",
         "job_link_prefix": "https://www.metacareers.com",
         "link_contains": "/profile/job_details/",
+        "location_selector": "span.x19a1ety",
         "inner_title_selector": "h3"
     },
     {
@@ -393,7 +408,8 @@
         "job_container_class": "position-container",
         "job_link_prefix": "https://monday.com",
         "link_contains": "/careers/",
-        "inner_title_selector": ".position-name"
+        "inner_title_selector": ".position-name",
+        "location_selector": ".tags > div:last-child span"
     },
     {
         "company_name": "PayPal",
@@ -420,7 +436,8 @@
         "job_container_class": "job-item",
         "job_link_prefix": "",
         "link_contains": "/jobs/משרה/",
-        "inner_title_selector": "h2.job-title a"
+        "inner_title_selector": "h2.job-title a",
+        "location_selector": "b.job-areas"
     },
     {
         "company_name": "JFrog",
@@ -450,7 +467,8 @@
         "job_container_class": "group relative block",
         "job_link_prefix": "https://www.wiz.io",
         "link_contains": "/careers/job/",
-        "inner_title_selector": "p.text-primary-blue"
+        "inner_title_selector": "p.text-primary-blue",
+        "location_selector": "svg.lucide-map-pin + p"
     },
     {
         "company_name": "Medtronic",

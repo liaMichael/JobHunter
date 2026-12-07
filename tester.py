@@ -49,14 +49,13 @@ def run_tester(companies_to_test, num_jobs=2, use_filtering=True, job_types=None
 
         # --- Monkey Patching ---
         # Temporarily replace the real Telegram alert function with a local mock function
-        def mock_send_job_alert(title, link, comp):
-            collected_jobs.append({"title": title, "link": link})
+        def mock_send_job_alert(title, link, comp, location=None):
+            collected_jobs.append({"title": title, "link": link, "location": location})
+            loc_line = f"\n   Location: {location}" if location else ""
             print(f"{Colors.GREEN}[TEST CAPTURE {len(collected_jobs)}/{num_jobs}]")
             print(f"   Title: {title}")
-            print(f"   Link:  {link}{Colors.RESET}\n")
-            
-            # If we reached the limit of {num_jobs} jobs, raise the exception to break out 
-            # of the BeautifulSoup parsing loop and move on to the next company
+            print(f"   Link:  {link}{loc_line}{Colors.RESET}\n")
+
             if len(collected_jobs) >= num_jobs:
                 raise MaxJobsReached()
 
@@ -84,6 +83,7 @@ def run_tester(companies_to_test, num_jobs=2, use_filtering=True, job_types=None
                 inner_title_selector=target.get("inner_title_selector"),
                 pagination_selector=target.get("pagination_selector"),
                 required_locations=target.get("required_locations"),
+                location_selector=target.get("location_selector"),
                 wait_until_mode=target.get("wait_until", "domcontentloaded"),
                 db_collection=None,
                 filter_clicks=target.get("filter_clicks"),
@@ -102,9 +102,10 @@ def run_tester(companies_to_test, num_jobs=2, use_filtering=True, job_types=None
 
 if __name__ == "__main__":
     # List of companies you want to test right now
-    COMPANIES_TO_TEST = [
-        "RedHat"
-    ]
+    group_workday = ["Intel", "Marvell Technology", "MKS", "Altera", "PayPal", "Motorola Solutions", "Medtronic", "RedHat"]
+    group_unique = ["Google", "Amazon", "Microsoft", "NVIDIA", "Apple", "Meta", "Oracle", "Dell"]
+    group_secure = ["Check Point", "Mobileye", "Palo Alto Networks", "Wix", "monday.com", "JFrog", "Wiz", "Elbit Systems", "IAI", "Matrix", "Amdocs", "Applied Materials"]
+    COMPANIES_TO_TEST = ["monday.com"]
 
     num_jobs_to_capture = 2 # Number of jobs to capture before stopping the test
     
