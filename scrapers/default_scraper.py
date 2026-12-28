@@ -77,11 +77,13 @@ class CompanyTarget:
 
     def build_css_selector(self) -> str:
         """Convert container classes into a CSS selector with escaped colons."""
-        raw_classes = (self.container_class or "").split()
-        if not raw_classes:
+        raw = (self.container_class or "").strip()
+        if not raw:
             return ""
-        return "." + ".".join(raw_classes).replace(":", r"\:")
-
+        if raw.startswith((".", "#", "[")) or "[" in raw or ">" in raw:
+            return raw
+        return "." + ".".join(raw.split()).replace(":", r"\:")
+    
 
 @dataclass
 class JobListing:
@@ -262,13 +264,32 @@ def collect_pages_html(
         page.wait_for_selector(css_selector, timeout=20000)
         wait_for_locations_loaded(page, target.location_selector)
 
-        for _ in range(1, 50):
+        for step in range(1, 50):
             page.wait_for_timeout(4000)
 
-            visible_job_locators = page.locator(css_selector).all()
-            for loc in visible_job_locators:
-                if loc.is_visible():
-                    html_content += loc.evaluate("element => element.outerHTML")
+            if debug_mode["pagination"]:
+                total_matched = page.locator(css_selector).count()
+                print(
+                    f"{Colors.CYAN}DEBUG [{target.name}] step={step}: "
+                    f"url={page.url}, matched={total_matched}{Colors.RESET}"
+                )
+
+            if page.locator("h2.positionsGroupTitle").count() > 0:
+                html_content = page.content()
+            else:
+                visible_job_locators = page.locator(css_selector).all()
+                visible_count = 0
+                for loc in visible_job_locators:
+                    if loc.is_visible():
+                        visible_count += 1
+                        html_content += loc.evaluate(
+                            "element => (element.closest('a[href]') || element).outerHTML"
+                        )
+                if debug_mode["pagination"]:
+                    print(
+                        f"{Colors.CYAN}DEBUG [{target.name}] step={step}: "
+                        f"visible={visible_count}, html_len={len(html_content)}{Colors.RESET}"
+                    )
 
             if target.pagination_selector:
                 next_btn = page.locator(target.pagination_selector).first
@@ -286,14 +307,44 @@ def collect_pages_html(
                 except Exception:
                     pass
 
+                if debug_mode["pagination"]:
+                    print(
+                        f"{Colors.CYAN}DEBUG [{target.name}] step={step}: "
+                        f"next_visible=True, aria_disabled={is_aria_disabled}, "
+                        f"native_disabled={is_native_disabled}{Colors.RESET}"
+                    )
+
                 if not is_aria_disabled and not is_native_disabled:
                     next_btn.evaluate("node => node.click()")
                 else:
                     break
             else:
+                if debug_mode["pagination"]:
+                    print(f"{Colors.CYAN}DEBUG [{target.name}] step={step}: next_visible=False{Colors.RESET}")
                 break
 
-    except Exception:
+    except Exception as exc:
+        if debug_mode["pagination"]:
+            try:
+                job_links_count = page.locator("a[href*='/jobs/']").count()
+                selector_count = page.locator(css_selector).count()
+                frame_info: list[str] = []
+                for idx, frame in enumerate(page.frames):
+                    try:
+                        f_jobs = frame.locator("a[href*='/jobs/']").count()
+                        f_sel = frame.locator(css_selector).count()
+                        frame_info.append(f"f{idx}:url={frame.url},jobs={f_jobs},sel={f_sel}")
+                    except Exception as f_exc:
+                        frame_info.append(f"f{idx}:err={f_exc}")
+                print(
+                    f"{Colors.YELLOW}DEBUG [{target.name}] WAIT ERR: {exc} | "
+                    f"page_url={page.url}, frames={len(page.frames)}, "
+                    f"jobs_href_count={job_links_count}, selector_count={selector_count}{Colors.RESET}"
+                )
+                print(f"{Colors.YELLOW}DEBUG FRAMES: {' | '.join(frame_info)}{Colors.RESET}")
+            except Exception as dbg_exc:
+                print(f"{Colors.YELLOW}DEBUG [{target.name}] failed: {dbg_exc}{Colors.RESET}")
+
         fallback_locators = page.locator(css_selector).all()
         found_any_fallback = False
         for loc in fallback_locators:
@@ -309,6 +360,11 @@ def collect_pages_html(
 
     if not html_content:
         html_content = page.content()
+        if debug_mode["pagination"]:
+            print(
+                f"{Colors.YELLOW}DEBUG [{target.name}]: html_content was empty, "
+                f"fell back to page.content() len={len(html_content)}{Colors.RESET}"
+            )
 
     return html_content
 
@@ -372,8 +428,11 @@ def extract_raw_href(job_el: Any, link_contains: str) -> str | None:
     if job_el.has_attr("data-job-id"):
         return f"/{job_el['data-job-id']}"
 
-    if job_el.parent and job_el.parent.name == "a" and job_el.parent.has_attr("href"):
-        return job_el.parent["href"]
+    parent_a = job_el.find_parent("a", href=True)
+    if parent_a:
+        link = parent_a["href"]
+        if not link.startswith("#") and "javascript" not in link.lower() and "mailto" not in link.lower():
+            return link
 
     fallback_href: str | None = None
     for a_tag in job_el.find_all("a", href=True):
@@ -428,6 +487,18 @@ def extract_job_location(
     """Extract job location directly from the card element if present, else None."""
     invalid_values = {"location", "locations", "מיקום", "מיקומים"}
     separator_tokens = {"·", "⋅", "•", "|", "-", "–", "—", ",", ";"}
+    known_loc_tokens = (
+        "israel",
+        "tel aviv",
+        "tel-aviv",
+        "haifa",
+        "herzliya",
+        "ra'anana",
+        "ramat gan",
+        "caesarea",
+        "jerusalem",
+        "remote",
+    )
 
     def _clean_text(raw: str) -> str:
         # Normalize whitespace and strip leading location labels or separators
@@ -458,6 +529,16 @@ def extract_job_location(
                 cleaned_items.append(item)
         return " | ".join(cleaned_items) if cleaned_items else None
 
+    def _normalize_ashby_location(value: str | None) -> str | None:
+        if not value or "•" not in value:
+            return value
+        parts = [p.strip() for p in value.split("•") if p.strip()]
+        for part in parts:
+            if any(tok in part.lower() for tok in known_loc_tokens):
+                return part
+        # Usually Ashby metadata order is: [Department, Location, EmploymentType, WorkplaceType]
+        return parts[1] if len(parts) >= 2 else value
+
     # Custom per-company selector configured in targets.json
     if location_selector:
         matched_locs: list[str] = []
@@ -469,10 +550,12 @@ def extract_job_location(
                 continue
             if re.fullmatch(r"[A-Z]{1,4}\d{5,}", text):
                 continue
+            if re.fullmatch(r"\d+", text):
+                continue
             matched_locs.append(text)
         joined = _join_locations(matched_locs)
         if joined:
-            return joined
+            return _normalize_ashby_location(joined)
 
     # Prefer <dd> inside Workday-style location containers when present
     for loc_container in job_el.select("[data-automation-id*='location' i]"):
@@ -480,7 +563,7 @@ def extract_job_location(
         target_el = dd_el if dd_el else loc_container
         text = _clean_text(target_el.get_text(" ", strip=True))
         if text and len(text) <= 80 and text.lower() not in invalid_values:
-            return text
+            return _normalize_ashby_location(text)
 
     # Check common location attributes, classes, and card metadata containers
     selectors = [
@@ -497,7 +580,7 @@ def extract_job_location(
                 continue
             if re.match(r"^(?:posted|פורסם)\b", text, re.IGNORECASE):
                 continue
-            return text
+            return _normalize_ashby_location(text)
 
     # Fallback to an explicit "Location:" or "מיקום:" label in card text
     labeled_match = re.search(
@@ -508,7 +591,13 @@ def extract_job_location(
     if labeled_match:
         cleaned = _clean_text(labeled_match.group(1))
         if cleaned and 2 <= len(cleaned) <= 80:
-            return cleaned
+            return _normalize_ashby_location(cleaned)
+
+    # Fallback for Comeet grouped boards where location lives in the preceding group header
+    group_title = job_el.find_previous("h2", class_="positionsGroupTitle")
+    if group_title:
+        raw_group = group_title.get("aria-label") or group_title.get_text(" ", strip=True)
+        return _normalize_ashby_location(raw_group)
 
     return None
 
@@ -561,7 +650,10 @@ def parse_jobs_from_html(
     css_selector = target.build_css_selector()
 
     if css_selector:
-        job_elements = soup.select(f"a{css_selector}, {css_selector} a, {css_selector}")
+        if css_selector.startswith((".", "#")):
+            job_elements = soup.select(f"a{css_selector}, {css_selector} a, {css_selector}")
+        else:
+            job_elements = soup.select(css_selector)
     else:
         link_selector = f'a[href*="{target.link_contains}"]' if target.link_contains else "a[href]"
         job_elements = [a.find_parent("tr") or a for a in soup.select(link_selector)]

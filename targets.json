@@ -175,7 +175,7 @@
         "wait_until": "networkidle"
     },
     {
-        "company_name": "MKS",
+        "company_name": "MKS Instruments",
         "jobs_url": "https://mksinst.wd1.myworkdayjobs.com/he-IL/MKSCareersEMEA?locationCountry=084562884af243748dad7c84c304d89a",
         "job_container_class": "css-1q2dra3",
         "job_link_prefix": "https://mksinst.wd1.myworkdayjobs.com",
@@ -501,5 +501,739 @@
         "job_link_prefix": "https://redhat.wd5.myworkdayjobs.com",
         "link_contains": "/job/",
         "inner_title_selector": "a[data-automation-id='jobTitle']"
+    },
+    {
+        "company_name": "Qualcomm",
+        "jobs_url": "https://careers.qualcomm.com/careers?start=0&location=israel&sort_by=distance&filter_include_remote=0&filter_include_relocation=0",
+        "job_container_class": "cardContainer-GcY1a",
+        "job_link_prefix": "https://careers.qualcomm.com",
+        "link_contains": "/careers/job/",
+        "inner_title_selector": ".title-1aNJK",
+        "location_selector": ".fieldsContainer-3Jtts:has(svg) .fieldValue-3kEar",
+        "pagination_selector": "button[aria-label='Next jobs']",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Intuit",
+        "jobs_url": "https://jobs.intuit.com/search-jobs/Israel/27595/2/294640/31x5/34x75/0/2",
+        "job_container_class": "sr-item",
+        "job_link_prefix": "https://jobs.intuit.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "h2",
+        "location_selector": ".job-location",
+        "pagination_selector": "#pagination-bottom a.next:not(.disabled)",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "ServiceNow",
+        "jobs_url": "https://careers.servicenow.com/jobs/?search=&country=Israel&pagesize=20#results",
+        "job_container_class": "card card-job",
+        "job_link_prefix": "https://careers.servicenow.com",
+        "link_contains": "/jobs/",
+        "inner_title_selector": "h2.card-title a",
+        "location_selector": ".job-location-item",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Outbrain",
+        "jobs_url": "https://www.teads.com/teads-careers/job-openings/",
+        "job_container_class": "brxe-block job-offer-card card",
+        "job_link_prefix": "",
+        "link_contains": "greenhouse.io",
+        "inner_title_selector": "[data-gh='title']",
+        "location_selector": "[data-gh='location']",
+        "wait_until": "domcontentloaded",
+        "required_locations": [
+            "israel",
+            "netanya"
+        ]
+    },
+    {
+        "company_name": "Texas Instruments",
+        "jobs_url": "https://careers.ti.com/en/sites/CX/jobs?location=Israel&locationId=300000000361478&locationLevel=country&mode=location",
+        "job_container_class": "job-list-item",
+        "job_link_prefix": "https://careers.ti.com",
+        "link_contains": "/sites/CX/job/",
+        "inner_title_selector": "h3.job-tile__title",
+        "location_selector": "posting-locations span",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "CrowdStrike",
+        "jobs_url": "https://crowdstrike.wd5.myworkdayjobs.com/en-US/crowdstrikecareers?utm_source=vonq_indeed&igbTracker=983830252&utm_campaign=engineering_israel&utm_medium=cpc&locationCountry=084562884af243748dad7c84c304d89a",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://crowdstrike.wd5.myworkdayjobs.com",
+        "link_contains": "/crowdstrikecareers/job/",
+        "inner_title_selector": "a[data-automation-id='jobTitle']",
+        "location_selector": "div[data-automation-id='locations'] dd",
+        "pagination_selector": "nav[aria-label='pagination'] button[aria-label^='page ']:not([aria-current='page'])",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "IONIX",
+        "jobs_url": "https://www.ionix.io/careers/",
+        "job_container_class": "c-comeet-job",
+        "job_link_prefix": "https://www.ionix.io",
+        "link_contains": "/careers/",
+        "inner_title_selector": ".c-comeet-job__name a",
+        "location_selector": ".c-comeet-job__location",
+        "wait_until": "domcontentloaded",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "Visa",
+        "jobs_url": "https://visa.wd5.myworkdayjobs.com/Visa?locationCountry=084562884af243748dad7c84c304d89a",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://visa.wd5.myworkdayjobs.com",
+        "link_contains": "/Visa/job/",
+        "inner_title_selector": "a[data-automation-id='jobTitle']",
+        "location_selector": "div[data-automation-id='locations'] dd",
+        "pagination_selector": "nav[aria-label='pagination'] button[aria-label^='page ']:not([aria-current='page'])",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Mastercard",
+        "jobs_url": "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers?locations=2393568a52081000c8e16a58b8510000",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://mastercard.wd1.myworkdayjobs.com",
+        "link_contains": "/CorporateCareers/job/",
+        "inner_title_selector": "a[data-automation-id='jobTitle']",
+        "location_selector": "div[data-automation-id='locations'] dd",
+        "pagination_selector": "nav[aria-label='pagination'] button[aria-label^='page ']:not([aria-current='page'])",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Discount Bank",
+        "jobs_url": "https://www.discountbank.co.il/jobs/#he/sites/CX_3001/jobs",
+        "job_container_class": "job-list-item",
+        "job_link_prefix": "https://www.discountbank.co.il",
+        "link_contains": "/sites/CX_3001/job/",
+        "inner_title_selector": "h3.job-tile__title",
+        "location_selector": "posting-locations",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Bank Hapoalim",
+        "jobs_url": "https://www.bankhapoalim.co.il/forms/he/jobs-site/lobby",
+        "job_container_class": "views-row job",
+        "job_link_prefix": "https://www.bankhapoalim.co.il",
+        "link_contains": "/forms/he/node/",
+        "inner_title_selector": ".job-name",
+        "location_selector": ".job-area",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Bank Leumi",
+        "jobs_url": "https://www.leumi.co.il/leumi_main/searchjobs",
+        "job_container_class": "table-row",
+        "job_link_prefix": "https://www.leumi.co.il",
+        "link_contains": "/he/node/",
+        "inner_title_selector": ".role button",
+        "location_selector": ".area span",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Mizrahi-Tefahot",
+        "jobs_url": "https://www.mizrahi-tefahot.co.il/about-mizrahi-tefahot-he/career/open-jobs/",
+        "job_container_class": "job filterItem",
+        "job_link_prefix": "https://www.mizrahi-tefahot.co.il/about-mizrahi-tefahot-he/career/open-jobs/",
+        "inner_title_selector": "h3",
+        "location_selector": ".location",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Upwind",
+        "jobs_url": "https://www.comeet.com/jobs/upwind/49.004?location=Tel%20Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/upwind/49.004/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Arm",
+        "jobs_url": "https://careers.arm.com/search-jobs/Israel?orgIds=33099&alp=294640&alt=2",
+        "job_container_class": "job-card",
+        "job_link_prefix": "https://careers.arm.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "a.job-card__title",
+        "location_selector": "span.location",
+        "pagination_selector": "button.pagination-view-more",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Rapyd",
+        "jobs_url": "https://www.comeet.com/jobs/rapyd/73.00E?location=Tel%20Aviv,%20Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/rapyd/73.00E/",
+        "inner_title_selector": ".positionTitle",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Classiq",
+        "jobs_url": "https://www.comeet.com/jobs/classiq/F7.008?location=Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/classiq/F7.008/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "RealSense",
+        "jobs_url": "https://www.realsenseai.com/company/careers/",
+        "job_container_class": "BambooHR-ATS-Jobs-Item",
+        "job_link_prefix": "https://realsense.bamboohr.com",
+        "link_contains": "bamboohr.com/careers/",
+        "inner_title_selector": "a",
+        "location_selector": ".BambooHR-ATS-Location",
+        "wait_until": "networkidle",
+        "required_locations": ["israel"]
+    },
+    {
+        "company_name": "Perion",
+        "jobs_url": "https://job-boards.greenhouse.io/perionnetworkltd",
+        "job_container_class": "job-post",
+        "job_link_prefix": "https://job-boards.greenhouse.io",
+        "link_contains": "/perionnetworkltd/jobs/",
+        "inner_title_selector": "p.body--medium",
+        "location_selector": "p.body__secondary",
+        "wait_until": "domcontentloaded",
+        "required_locations": ["israel"]
+    },
+    {
+        "company_name": "Nayax",
+        "jobs_url": "https://www.comeet.com/jobs/nayax/13.009?location=Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/nayax/13.009/",
+        "inner_title_selector": ".positionTitle",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Bluevine",
+        "jobs_url": "https://job-boards.greenhouse.io/bluevineisrael",
+        "job_container_class": "job-post",
+        "job_link_prefix": "https://job-boards.greenhouse.io",
+        "link_contains": "/bluevineisrael/jobs/",
+        "inner_title_selector": "p.body--medium",
+        "location_selector": "p.body__secondary",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "TailorMed",
+        "jobs_url": "https://www.comeet.com/jobs/tailormed/E5.009?coref=1.11.p20_BB1F&location=Israel%20-%20Tel%20Aviv%20(Hybrid)",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/tailormed/E5.009/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "NeuReality",
+        "jobs_url": "https://job-boards.greenhouse.io/embed/job_board?for=unconventionalinc",
+        "job_container_class": "job-post",
+        "job_link_prefix": "https://unconv.ai",
+        "link_contains": "gh_jid=",
+        "inner_title_selector": "p.body--medium",
+        "location_selector": "p.body__secondary",
+        "wait_until": "domcontentloaded",
+        "required_locations": ["israel"]
+    },
+    {
+        "company_name": "Nebius",
+        "jobs_url": "https://careers.nebius.com/?location=Israel",
+        "job_container_class": "JobsBlock_jobLink__3S4XF",
+        "job_link_prefix": "https://careers.nebius.com",
+        "link_contains": "/job?gh_jid=",
+        "inner_title_selector": "span.g-text_variant_header-1",
+        "location_selector": ".JobsBlock_jobInfo__XANwj > div:last-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Scanovate",
+        "jobs_url": "https://scanovate.com/join/",
+        "job_container_class": "elementor-post",
+        "job_link_prefix": "https://scanovate.com",
+        "link_contains": "/Jobs/",
+        "inner_title_selector": "h1.elementor-heading-title",
+        "location_selector": "span.elementor-icon-list-text",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Salesforce",
+        "jobs_url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site?CF_-_REC_-_LRV_-_Job_Posting_Anchor_-_Country_from_Job_Posting_Location_Extended=084562884af243748dad7c84c304d89a",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://salesforce.wd12.myworkdayjobs.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "a[data-automation-id='jobTitle']",
+        "location_selector": "[data-automation-id='locations'] dd",
+        "pagination_selector": "button[aria-label='next']",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Kela Technologies",
+        "jobs_url": "https://www.comeet.com/jobs/kelatechnologies/2A.007?location=Tel%20aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/kelatechnologies/2A.007/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Echo",
+        "jobs_url": "https://jobs.ashbyhq.com/echo.ai",
+        "job_container_class": "ashby-job-posting-brief",
+        "job_link_prefix": "https://jobs.ashbyhq.com",
+        "link_contains": "",
+        "inner_title_selector": "h3.ashby-job-posting-brief-title",
+        "location_selector": ".ashby-job-posting-brief-details p",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "Skapion",
+        "jobs_url": "https://www.skapion.com/careers",
+        "job_container_class": "career_job_card",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/skapion/",
+        "inner_title_selector": "h2.job_card_title",
+        "location_selector": "[data-position-location]",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Vega",
+        "jobs_url": "https://www.comeet.com/jobs/vega/C9.009?location=On%20-Site,%20Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/vega/C9.009/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Chamelio",
+        "jobs_url": "https://jobs.ashbyhq.com/chamelio",
+        "job_container_class": "ashby-job-posting-brief",
+        "job_link_prefix": "https://jobs.ashbyhq.com",
+        "link_contains": "/chamelio/",
+        "inner_title_selector": "h3.ashby-job-posting-brief-title",
+        "location_selector": ".ashby-job-posting-brief-details p",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "ZyG",
+        "jobs_url": "https://www.comeet.com/jobs/zyg/DA.006?location=all",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/zyg/DA.006/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "Daylight Security",
+        "jobs_url": "https://job-boards.greenhouse.io/daylightsecurity?offices%5B%5D=4065002009",
+        "job_container_class": "job-post",
+        "job_link_prefix": "https://job-boards.greenhouse.io",
+        "link_contains": "/daylightsecurity/jobs/",
+        "inner_title_selector": "p.body--medium",
+        "location_selector": "p.body__secondary",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Tenzai",
+        "jobs_url": "https://www.comeet.com/jobs/tenzai/1B.002?location=Tel%20Aviv,%20Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/tenzai/1B.002/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Materialspace",
+        "jobs_url": "https://www.materialspace.io/careers",
+        "job_container_class": "group",
+        "job_link_prefix": "https://www.materialspace.io",
+        "link_contains": "/careers/",
+        "inner_title_selector": "h3",
+        "location_selector": "span.text-muted-foreground:nth-child(2)",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "Frame Security",
+        "jobs_url": "https://www.comeet.com/jobs/framesecurity/FA.002?location=Tel%20Aviv-Yafo,Remote",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/framesecurity/FA.002/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Fig Security",
+        "jobs_url": "https://www.comeet.com/jobs/figsecurity/0B.003?location=Tel%20Aviv,%20IL",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/figsecurity/0B.003/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Novee Security",
+        "jobs_url": "https://www.comeet.com/jobs/noveesecurity/AA.008?location=Tel%20Aviv%20Office",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/noveesecurity/AA.008/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "At-Bay",
+        "jobs_url": "https://job-boards.greenhouse.io/atbayjobs?offices%5B%5D=4008578003",
+        "job_container_class": "job-post",
+        "job_link_prefix": "https://job-boards.greenhouse.io",
+        "link_contains": "/atbayjobs/jobs/",
+        "inner_title_selector": "p.body--medium",
+        "location_selector": "p.body__secondary",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Gambit Security",
+        "jobs_url": "https://www.comeet.com/jobs/gambit_security/BA.00E?location=Israel,%20Tel%20Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/gambit_security/BA.00E/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Newcore",
+        "jobs_url": "https://www.comeet.com/jobs/newcore/4B.00D?location=all",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/newcore/4B.00D/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "Way Security",
+        "jobs_url": "https://www.comeet.com/jobs/waysecurity/2B.007?location=Tel-Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/waysecurity/2B.007/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Limy AI",
+        "jobs_url": "https://limy.ai/careers",
+        "job_container_class": "framer-w243fd",
+        "job_link_prefix": "https://limy.ai",
+        "link_contains": "/careers/",
+        "inner_title_selector": ".framer-kstawy p",
+        "location_selector": ".framer-1byzkgu p",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv",
+            "remote"
+        ]
+    },
+    {
+        "company_name": "Toonimo",
+        "jobs_url": "https://www.toonimo.com/en/careers",
+        "job_container_class": "pb-8",
+        "job_link_prefix": "https://www.toonimo.com",
+        "link_contains": "/en/careers/",
+        "inner_title_selector": "h2",
+        "location_selector": "p.text-primary-safe",
+        "wait_until": "networkidle",
+        "required_locations": [
+            "israel",
+            "tel aviv",
+            "tel-aviv"
+        ]
+    },
+    {
+        "company_name": "Comm-IT",
+        "jobs_url": "https://www.comeet.com/jobs/comm-it/76.008?location=Israel,Tel%20Aviv,Hod%20Hasharon,Be%27er%20Ya%27akov,Kiryat%20Bialik,%20Israel,Kiryat%20Bialik,Or%20Yehuda,Yehud,Petah%20Tikva,Haifa,Caesarea,Lod,Karmiel,Rishon%20Le-Zion",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/comm-it/76.008/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "abra",
+        "jobs_url": "https://www.comeet.com/jobs/abra_rnd/15.007",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/abra_rnd/15.007/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Medisafe",
+        "jobs_url": "https://medisafe.com/company/careers#jobs",
+        "job_container_class": "item-careers-job",
+        "job_link_prefix": "https://medisafe.com",
+        "link_contains": "/job/",
+        "inner_title_selector": ".para-careers-job-name",
+        "location_selector": ".c-careers-prev-job-location .para-careers-job-info",
+        "wait_until": "networkidle",
+        "required_locations": ["israel"]
+    },
+    {
+        "company_name": "Merck",
+        "jobs_url": "https://careers.merckgroup.com/global/en/search-results?m=3",
+        "job_container_class": "jobs-list-item",
+        "job_link_prefix": "https://careers.merckgroup.com",
+        "link_contains": "/job/",
+        "inner_title_selector": ".job-title",
+        "location_selector": ".cityStateCountry",
+        "wait_until": "domcontentloaded",
+        "required_locations": ["israel"],
+        "filter_clicks": [
+            {
+                "action": "js_click",
+                "selector": "label, span, input",
+                "text": "Israel",
+                "description": "Filter by Israel"
+            }
+        ]
+    },
+    {
+        "company_name": "Viber",
+        "jobs_url": "https://www.viber.com/en/open-positions/?location=ramat-gan-israel-hybrid",
+        "job_container_class": "job-content__item",
+        "job_link_prefix": "https://www.viber.com",
+        "link_contains": "/en/careers/",
+        "inner_title_selector": "span.font-bold",
+        "location_selector": "span.rounded-full:last-child span",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Proceed",
+        "jobs_url": "https://proceed.co.il/career",
+        "job_container_class": "framer-1i454nz",
+        "job_link_prefix": "https://proceed.co.il",
+        "link_contains": "/career/page",
+        "inner_title_selector": ".framer-kbcl4w p",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Sapiens",
+        "jobs_url": "https://sapiens.careers.hibob.com/jobs?country=israel",
+        "job_container_class": "bvsl-item-container",
+        "job_link_prefix": "https://sapiens.careers.hibob.com",
+        "link_contains": "/jobs/",
+        "inner_title_selector": ".b-heading .btt span",
+        "location_selector": ".truncate",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "ZOLL Medical",
+        "jobs_url": "https://zoll.wd5.myworkdayjobs.com/en-US/ZOLLMedicalCorp?source=LinkedIn&locations=37cd530126891001a580781bf4ab0000&locations=37cd530126891001a5d649d7a2b90000",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://zoll.wd5.myworkdayjobs.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "[data-automation-id='jobTitle']",
+        "location_selector": "[data-automation-id='locations'] dd",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Brevan Howard",
+        "jobs_url": "https://careers.brevanhoward.com/gb/en/search-results?m=3&location=Tel%20Aviv%2C%20Israel",
+        "job_container_class": "phw-p-4",
+        "job_link_prefix": "https://careers.brevanhoward.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "a[data-ph-at-id='job-link']",
+        "location_selector": ".job-location [data-ps*='span-40'], .job-location div[role='text']",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Regulus",
+        "jobs_url": "https://www.comeet.com/jobs/regulus/9A.00D",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/regulus/9A.00D/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "General Motors",
+        "jobs_url": "https://generalmotors.wd5.myworkdayjobs.com/Careers_GM?source=LinkedIn&Location_Country=084562884af243748dad7c84c304d89a",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://generalmotors.wd5.myworkdayjobs.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "[data-automation-id='jobTitle']",
+        "location_selector": "[data-automation-id='locations'] dd",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "RADWIN",
+        "jobs_url": "https://www.comeet.com/jobs/radwin/06.00e?location=Tel%20Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/radwin/06.00E/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "F5",
+        "jobs_url": "https://ffive.wd5.myworkdayjobs.com/f5jobs?locationCountry=084562884af243748dad7c84c304d89a",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://ffive.wd5.myworkdayjobs.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "[data-automation-id='jobTitle']",
+        "location_selector": "[data-automation-id='locations'] dd",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "SentinelOne",
+        "jobs_url": "https://www.sentinelone.com/jobs/?l=Israel&r=Israel&utm_medium=direct",
+        "job_container_class": "job-listings-row",
+        "job_link_prefix": "https://www.sentinelone.com",
+        "link_contains": "gh_jid=",
+        "inner_title_selector": "a.job-listings-link",
+        "location_selector": ".job-listings-cell--location",
+        "pagination_selector": "a.button[aria-label='Next']",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Cato Networks",
+        "jobs_url": "https://www.catonetworks.com/careers/?location=Tel+Aviv+District%2C+Israel",
+        "job_container_class": "afnb-careers-jobs__item",
+        "job_link_prefix": "https://www.catonetworks.com",
+        "link_contains": "/careers/careers-post/",
+        "inner_title_selector": ".js-gh-row-title",
+        "location_selector": ".js-gh-row-loc",
+        "pagination_selector": "button.js-cr-arrow[aria-label='Next page']:not([disabled])",
+        "wait_until": "domcontentloaded",
+        "required_locations": ["israel"]
+    },
+    {
+        "company_name": "Unity",
+        "jobs_url": "https://unitytech.wd1.myworkdayjobs.com/Unity?locations=07be80d6130b1001a8a501d3a2c30000",
+        "job_container_class": "css-1q2dra3",
+        "job_link_prefix": "https://unitytech.wd1.myworkdayjobs.com",
+        "link_contains": "/job/",
+        "inner_title_selector": "[data-automation-id='jobTitle']",
+        "location_selector": "[data-automation-id='locations'] dd",
+        "wait_until": "domcontentloaded"
+    },
+    {
+        "company_name": "Fiverr",
+        "jobs_url": "https://www.comeet.com/jobs/fiverr/60.002?location=Tel%20Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/fiverr/60.002/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Senai",
+        "jobs_url": "https://www.comeet.com/jobs/senai/CA.004?location=Israel,%20Tel%20Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/senai/CA.004/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Sentra",
+        "jobs_url": "https://www.comeet.com/jobs/sentra/87.00B?location=Tel%20Aviv%20Office",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/sentra/87.00B/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "A Security",
+        "jobs_url": "https://www.comeet.com/jobs/a_security/EA.007?location=Tel%20Aviv",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/a_security/EA.007/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Global-e",
+        "jobs_url": "https://www.comeet.com/jobs/global-e/62.002?coref=&location=Israel,%20Petah%20Tikva",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/global-e/62.002/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Voyantis",
+        "jobs_url": "https://www.comeet.com/jobs/voyantis/86.00b?location=Tel%20Aviv,%20Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/voyantis/86.00B/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
+    },
+    {
+        "company_name": "Superplay",
+        "jobs_url": "https://www.comeet.com/jobs/superplay/28.003?location=Tel-Aviv,%20Israel",
+        "job_container_class": "positionItem",
+        "job_link_prefix": "https://www.comeet.com",
+        "link_contains": "/jobs/superplay/28.003/",
+        "inner_title_selector": ".positionTitle",
+        "location_selector": ".positionDetails li:first-child",
+        "wait_until": "networkidle"
     }
 ]

@@ -105,7 +105,7 @@ if __name__ == "__main__":
     group_workday = ["Intel", "Marvell Technology", "MKS", "Altera", "PayPal", "Motorola Solutions", "Medtronic", "RedHat"]
     group_unique = ["Google", "Amazon", "Microsoft", "NVIDIA", "Apple", "Meta", "Oracle", "Dell"]
     group_secure = ["Check Point", "Mobileye", "Palo Alto Networks", "Wix", "monday.com", "JFrog", "Wiz", "Elbit Systems", "IAI", "Matrix", "Amdocs", "Applied Materials"]
-    COMPANIES_TO_TEST = ["monday.com"]
+    COMPANIES_TO_TEST = ["Superplay"]
 
     num_jobs_to_capture = 2 # Number of jobs to capture before stopping the test
     
